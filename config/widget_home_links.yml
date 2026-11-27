@@ -1,0 +1,13 @@
+# Cards de links na tela inicial do widget, por caixa de entrada (inbox id).
+# Aparecem sempre, com ou sem atendente online. Breno, 26/11/2026.
+# icon: classe de ícone lucide (i-lucide-*).
+4: &hotwebinar_pt
+  - title: Canal no YouTube
+    description: Tutoriais em vídeo da Hotwebinar
+    url: https://www.youtube.com/@hotwebinar
+    icon: i-lucide-youtube
+  - title: Central de Ajuda
+    description: Passo a passo de todas as funções
+    url: https://docs.hotwebinar.com.br/docs
+    icon: i-lucide-book-open
+9: *hotwebinar_pt

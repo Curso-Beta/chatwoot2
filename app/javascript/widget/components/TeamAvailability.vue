@@ -2,7 +2,9 @@
 import { IFrameHelper } from 'widget/helpers/utils';
 import { CHATWOOT_ON_START_CONVERSATION } from '../constants/sdkEvents';
 import AvailabilityContainer from 'widget/components/Availability/AvailabilityContainer.vue';
+import { computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store.js';
+import { getContrastingTextColor } from '@chatwoot/utils';
 
 const props = defineProps({
   availableAgents: { type: Array, default: () => [] },
@@ -12,6 +14,9 @@ const props = defineProps({
 const emit = defineEmits(['startConversation']);
 
 const widgetColor = useMapGetter('appConfig/getWidgetColor');
+const buttonTextColor = computed(() =>
+  getContrastingTextColor(widgetColor.value)
+);
 
 const startConversation = () => {
   emit('startConversation');
@@ -31,11 +36,13 @@ const startConversation = () => {
   >
     <AvailabilityContainer :agents="availableAgents" show-header show-avatars />
 
+    <!-- Botão cheio na cor do widget, largura total (Breno, 26/11) -->
     <button
-      class="inline-flex items-center gap-1 font-medium text-n-slate-12"
-      :style="{ color: widgetColor }"
+      class="flex items-center justify-center gap-2 w-full py-3 px-4 rounded-lg text-base font-medium transition-opacity hover:opacity-90 active:opacity-80"
+      :style="{ backgroundColor: widgetColor, color: buttonTextColor }"
       @click="startConversation"
     >
+      <i class="i-lucide-message-circle size-5" />
       <span>
         {{
           hasConversation
@@ -43,7 +50,6 @@ const startConversation = () => {
             : $t('START_CONVERSATION')
         }}
       </span>
-      <i class="i-lucide-chevron-right size-5 mt-px rtl:rotate-180" />
     </button>
   </div>
 </template>

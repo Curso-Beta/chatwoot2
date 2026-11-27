@@ -28,6 +28,7 @@
         timezone: '<%= @web_widget.inbox.timezone %>',
         allowMessagesAfterResolved: <%= @web_widget.inbox.allow_messages_after_resolved %>,
         disableBranding: <%= @web_widget.inbox.account.feature_enabled?('disable_branding') %>,
+        homeLinks: <%= (WIDGET_HOME_LINKS[@web_widget.inbox.id] || []).to_json.html_safe %>,
         excludedPaths: <%= (@web_widget.excluded_paths || []).to_json.html_safe %>,
       }
       window.chatwootPubsubToken = '<%= @contact_inbox.pubsub_token %>'
