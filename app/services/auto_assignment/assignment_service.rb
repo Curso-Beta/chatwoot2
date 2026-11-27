@@ -4,6 +4,7 @@ class AutoAssignment::AssignmentService
   def perform_bulk_assignment(limit: 100)
     return 0 unless inbox.auto_assignment_v2_enabled?
     return 0 unless inbox.enable_auto_assignment?
+    return 0 unless within_assignment_hours?
 
     conversations = unassigned_conversations(limit).to_a
     return 0 if conversations.empty?
@@ -17,6 +18,19 @@ class AutoAssignment::AssignmentService
   end
 
   private
+
+  # Distribuição só no horário do time (Breno, 26/11). ASSIGNMENT_HOURS="2:9-18" =
+  # conta 2, seg a sex, das 9h às 18h de Brasília. Conta fora da lista distribui sempre.
+  # Fora do horário a conversa fica na fila e entra na distribuição quando o horário abre.
+  def within_assignment_hours?
+    rule = ENV.fetch('ASSIGNMENT_HOURS', '').split(',').map { |pair| pair.strip.split(':') }
+              .find { |account_id, _| account_id.to_i == inbox.account_id }
+    return true if rule.nil?
+
+    start_hour, end_hour = rule[1].to_s.split('-').map(&:to_i)
+    now = Time.current.in_time_zone('America/Sao_Paulo')
+    !now.saturday? && !now.sunday? && now.hour >= start_hour && now.hour < end_hour
+  end
 
   def perform_for_conversation(conversation)
     return false unless assignable?(conversation)
