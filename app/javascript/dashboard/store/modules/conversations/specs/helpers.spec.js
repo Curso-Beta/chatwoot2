@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { applyRoleFilter } from '../helpers';
+import { applyRoleFilter, applyPageFilters } from '../helpers';
 
 describe('Conversation Helpers', () => {
   describe('#applyRoleFilter', () => {
@@ -272,5 +272,31 @@ describe('Conversation Helpers', () => {
         ).toBe(true);
       });
     });
+  });
+});
+
+describe('Grupos de WhatsApp espelhados', () => {
+  const base = { status: 'open', inbox_id: 7, labels: [], meta: {} };
+  const filtros = extra => ({
+    status: 'open',
+    groupInboxIds: [7, 8],
+    ...extra,
+  });
+
+  it('não aparecem na lista geral de conversas', () => {
+    expect(applyPageFilters(base, filtros({}))).toBe(false);
+    expect(applyPageFilters({ ...base, inbox_id: 3 }, filtros({}))).toBe(true);
+  });
+
+  it('aparecem no menu Grupos, e só eles', () => {
+    const grupos = filtros({ conversationType: 'groups' });
+    expect(applyPageFilters(base, grupos)).toBe(true);
+    expect(applyPageFilters({ ...base, inbox_id: 3 }, grupos)).toBe(false);
+  });
+
+  it('o filtro por campanha mostra só os grupos daquela caixa', () => {
+    const campanha = filtros({ conversationType: 'groups', inboxId: 8 });
+    expect(applyPageFilters(base, campanha)).toBe(false);
+    expect(applyPageFilters({ ...base, inbox_id: 8 }, campanha)).toBe(true);
   });
 });

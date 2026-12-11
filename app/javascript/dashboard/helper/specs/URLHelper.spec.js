@@ -357,3 +357,32 @@ describe('#URL Helpers', () => {
     });
   });
 });
+
+describe('Grupos de WhatsApp', () => {
+  it('abre a conversa dentro do menu Grupos', () => {
+    expect(
+      conversationUrl({ accountId: 1, id: 9, conversationType: 'groups' })
+    ).toBe('accounts/1/groups/conversations/9');
+    expect(
+      conversationUrl({
+        accountId: 1,
+        id: 9,
+        activeInbox: 5,
+        conversationType: 'groups',
+      })
+    ).toBe('accounts/1/groups/5/conversations/9');
+  });
+
+  it('volta para a lista de Grupos, com ou sem campanha', () => {
+    expect(
+      conversationListPageURL({ accountId: 1, conversationType: 'groups' })
+    ).toBe('/app/accounts/1/groups');
+    expect(
+      conversationListPageURL({
+        accountId: 1,
+        conversationType: 'groups',
+        inboxId: 5,
+      })
+    ).toBe('/app/accounts/1/groups/5');
+  });
+});
