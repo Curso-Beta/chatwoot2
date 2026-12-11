@@ -126,6 +126,11 @@ class Inbox < ApplicationRecord
     sanitize_raw_name(business_name) || sanitized_name
   end
 
+  # ids das caixas de grupos, guardados por 1 min (consultado a cada evento de conversa/mensagem)
+  def self.whatsapp_group_ids
+    Rails.cache.fetch('inboxes/whatsapp_group_ids', expires_in: 1.minute) { whatsapp_groups.pluck(:id) }
+  end
+
   def whatsapp_groups?
     api? && channel&.additional_attributes&.dig('kind') == 'whatsapp_groups'
   end

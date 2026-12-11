@@ -95,6 +95,13 @@ remove_old_notification_job:
   class: 'Notification::RemoveOldNotificationJob'
   queue: purgable
 
+# executed daily at 0630 UTC (03h30 de Brasília)
+# apaga mensagens de grupos de WhatsApp com mais de 90 dias
+remove_old_group_messages_job:
+  cron: '30 6 * * *'
+  class: 'Internal::RemoveOldGroupMessagesJob'
+  queue: purgable
+
 # executed every 12 hours
 # to remove orphan conversations without contact
 remove_orphan_conversations_job:
