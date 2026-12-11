@@ -11,6 +11,7 @@
     "FETCH_ERROR": "Não foi possível carregar as conversas. Por favor, tente novamente.",
     "TAB_HEADING": "Conversas",
     "MENTION_HEADING": "Menções",
+    "GROUPS_HEADING": "Grupos",
     "UNATTENDED_HEADING": "Não Atendidas",
     "SEARCH": {
       "INPUT": "Pesquisar pessoas, conversas, respostas salvas .."

@@ -113,6 +113,10 @@ export default {
     inboxId() {
       return this.currentChat.inbox_id;
     },
+    // Grupo de WhatsApp espelhado: só leitura nesta etapa (Breno, 11/12)
+    isReadOnlyGroup() {
+      return this.inbox?.additional_attributes?.kind === 'whatsapp_groups';
+    },
     inbox() {
       return this.$store.getters['inboxes/getInbox'](this.inboxId);
     },
@@ -548,7 +552,14 @@ export default {
           />
         </div>
       </div>
+      <div
+        v-if="isReadOnlyGroup"
+        class="mx-4 mb-4 px-4 py-3 rounded-xl bg-n-alpha-2 text-n-slate-11 text-sm text-center"
+      >
+        {{ $t('CONVERSATION.GROUP_READ_ONLY') }}
+      </div>
       <ResizableEditorWrapper
+        v-else
         ref="resizableEditorWrapperRef"
         :container-height="Math.max(0, containerHeight - topBannerHeight)"
       >

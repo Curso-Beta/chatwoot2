@@ -28,6 +28,12 @@ export const conversationUrl = ({
   } else if (conversationType === 'unattended') {
     url = `accounts/${accountId}/unattended/conversations/${id}`;
   }
+  // Grupos de WhatsApp: a conversa abre dentro do menu Grupos, com ou sem filtro de campanha
+  if (conversationType === 'groups') {
+    url = activeInbox
+      ? `accounts/${accountId}/groups/${activeInbox}/conversations/${id}`
+      : `accounts/${accountId}/groups/conversations/${id}`;
+  }
   return url;
 };
 
@@ -55,6 +61,11 @@ export const conversationListPageURL = ({
       unattended: 'unattended/conversations',
     };
     url = `accounts/${accountId}/${urlMap[conversationType]}`;
+  }
+  if (conversationType === 'groups') {
+    url = inboxId
+      ? `accounts/${accountId}/groups/${inboxId}`
+      : `accounts/${accountId}/groups`;
   }
   return frontendURL(url);
 };

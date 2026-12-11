@@ -35,8 +35,29 @@ export const filterByUnattended = (
     : shouldFilter;
 };
 
+// Grupos de WhatsApp só aparecem no menu Grupos; as outras listas nunca os mostram
+export const filterByGroups = (
+  shouldFilter,
+  conversationType,
+  groupInboxIds,
+  inboxId,
+  chatInboxId
+) => {
+  const isGroup = groupInboxIds.includes(chatInboxId);
+  if (conversationType === 'groups') return isGroup && shouldFilter;
+  if (inboxId) return shouldFilter;
+  return !isGroup && shouldFilter;
+};
+
 export const applyPageFilters = (conversation, filters) => {
-  const { inboxId, status, labels = [], teamId, conversationType } = filters;
+  const {
+    inboxId,
+    status,
+    labels = [],
+    teamId,
+    conversationType,
+    groupInboxIds = [],
+  } = filters;
   const {
     status: chatStatus,
     inbox_id: chatInboxId,
@@ -57,6 +78,13 @@ export const applyPageFilters = (conversation, filters) => {
     conversationType,
     firstReplyOn,
     waitingSince
+  );
+  shouldFilter = filterByGroups(
+    shouldFilter,
+    conversationType,
+    groupInboxIds,
+    inboxId,
+    chatInboxId
   );
 
   return shouldFilter;

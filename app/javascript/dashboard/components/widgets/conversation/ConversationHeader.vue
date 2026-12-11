@@ -50,6 +50,8 @@ const backButtonUrl = computed(() => {
     conversation_through_mentions: 'mention',
     conversation_through_participating: 'participating',
     conversation_through_unattended: 'unattended',
+    conversation_through_groups: 'groups',
+    conversation_through_groups_campaign: 'groups',
   };
   return conversationListPageURL({
     accountId: accountId.value,
@@ -173,7 +175,10 @@ const copyConversationId = async () => {
         class="hidden md:flex"
       />
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
-      <MoreActions :conversation-id="currentChat.id" />
+      <MoreActions
+        v-if="inbox?.additional_attributes?.kind !== 'whatsapp_groups'"
+        :conversation-id="currentChat.id"
+      />
     </div>
   </div>
 </template>

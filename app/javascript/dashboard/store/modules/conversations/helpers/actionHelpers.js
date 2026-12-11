@@ -30,6 +30,16 @@ export const isOnUnattendedView = ({ route: { name: routeName } }) => {
   return UNATTENDED_ROUTES.includes(routeName);
 };
 
+export const isOnGroupsView = ({ route: { name: routeName } }) => {
+  const GROUPS_ROUTES = [
+    'groups_dashboard',
+    'groups_campaign',
+    'conversation_through_groups',
+    'conversation_through_groups_campaign',
+  ];
+  return GROUPS_ROUTES.includes(routeName);
+};
+
 export const isOnParticipatingView = ({ route: { name: routeName } }) => {
   const PARTICIPATING_ROUTES = [
     'conversation_participating',

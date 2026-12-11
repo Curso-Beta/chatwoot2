@@ -210,6 +210,49 @@ export default {
         conversationType: 'unattended',
       }),
     },
+    // Grupos de WhatsApp (só administradores): todos os grupos ou os de uma campanha (caixa)
+    {
+      path: frontendURL('accounts/:accountId/groups'),
+      name: 'groups_dashboard',
+      meta: { permissions: ['administrator'] },
+      component: ConversationView,
+      props: () => ({ conversationType: 'groups' }),
+    },
+    {
+      path: frontendURL(
+        'accounts/:accountId/groups/conversations/:conversationId'
+      ),
+      name: 'conversation_through_groups',
+      meta: { permissions: ['administrator'] },
+      component: ConversationView,
+      props: route => ({
+        conversationId: route.params.conversationId,
+        conversationType: 'groups',
+      }),
+    },
+    {
+      path: frontendURL('accounts/:accountId/groups/:inbox_id'),
+      name: 'groups_campaign',
+      meta: { permissions: ['administrator'] },
+      component: ConversationView,
+      props: route => ({
+        inboxId: route.params.inbox_id,
+        conversationType: 'groups',
+      }),
+    },
+    {
+      path: frontendURL(
+        'accounts/:accountId/groups/:inbox_id/conversations/:conversationId'
+      ),
+      name: 'conversation_through_groups_campaign',
+      meta: { permissions: ['administrator'] },
+      component: ConversationView,
+      props: route => ({
+        conversationId: route.params.conversationId,
+        inboxId: route.params.inbox_id,
+        conversationType: 'groups',
+      }),
+    },
     {
       path: frontendURL('accounts/:accountId/participating/conversations'),
       name: 'conversation_participating',

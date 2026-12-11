@@ -1,5 +1,6 @@
 {
   "CONVERSATION": {
+    "GROUP_READ_ONLY": "Grupo de WhatsApp em modo somente leitura. As mensagens chegam aqui em tempo real; a resposta pelo Chatwoot vem na próxima etapa.",
     "SELECT_A_CONVERSATION": "Por favor, selecione uma conversa no painel da esquerda",
     "CSAT_REPLY_MESSAGE": "Por favor, classifique a conversa",
     "404": "Desculpe, não conseguimos encontrar a conversa. Por favor, tente novamente",

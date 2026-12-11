@@ -88,6 +88,13 @@ class Inbox < ApplicationRecord
   after_destroy_commit :invalidate_filtered_unread_counts_after_destroy
 
   scope :order_by_name, -> { order('lower(name) ASC') }
+  # Caixas que espelham grupos de WhatsApp (uma por campanha do disparador): canal API com
+  # additional_attributes.kind = "whatsapp_groups". Aparecem só no menu Grupos (Breno, 11/12).
+  scope :whatsapp_groups, lambda {
+    where(channel_type: 'Channel::Api')
+      .where("inboxes.channel_id IN (SELECT id FROM channel_api WHERE additional_attributes->>'kind' = 'whatsapp_groups')")
+  }
+
 
   # Adds multiple members to the inbox
   # @param user_ids [Array<Integer>] Array of user IDs to add as members
@@ -117,6 +124,10 @@ class Inbox < ApplicationRecord
 
   def sanitized_business_name
     sanitize_raw_name(business_name) || sanitized_name
+  end
+
+  def whatsapp_groups?
+    api? && channel&.additional_attributes&.dig('kind') == 'whatsapp_groups'
   end
 
   def sms?

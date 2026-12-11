@@ -106,6 +106,14 @@ class ConversationFinder
 
   def find_conversation_by_inbox
     @conversations = current_account.conversations
+    group_inbox_ids = current_account.inboxes.whatsapp_groups.pluck(:id)
+
+    # Grupos de WhatsApp: só no menu Grupos e só para administradores; fora das outras listas
+    if params[:conversation_type] == 'groups'
+      @conversations = @is_admin ? @conversations.where(inbox_id: group_inbox_ids) : @conversations.none
+    elsif !params[:inbox_id] || !@is_admin
+      @conversations = @conversations.where.not(inbox_id: group_inbox_ids) if group_inbox_ids.any?
+    end
 
     return unless params[:inbox_id]
 
@@ -147,6 +155,7 @@ class ConversationFinder
     when 'unattended'
       @conversations = @conversations.unattended
     end
+    # 'groups' já foi aplicado em find_conversation_by_inbox
     @conversations
   end
 

@@ -46,6 +46,7 @@ import {
   isOnMentionsView,
   isOnParticipatingView,
   isOnUnattendedView,
+  isOnGroupsView,
 } from '../store/modules/conversations/helpers/actionHelpers';
 import {
   getUserPermissions,
@@ -74,7 +75,15 @@ const store = useStore();
 
 const resolveAttributesModalRef = ref(null);
 
-const activeAssigneeTab = ref(wootConstants.ASSIGNEE_TYPE.ME);
+// Grupos de WhatsApp não têm dono: a lista abre direto em "Todos", sem as abas de atribuição
+const isGroupsView = computed(
+  () => props.conversationType === wootConstants.CONVERSATION_TYPE.GROUPS
+);
+const activeAssigneeTab = ref(
+  props.conversationType === wootConstants.CONVERSATION_TYPE.GROUPS
+    ? wootConstants.ASSIGNEE_TYPE.ALL
+    : wootConstants.ASSIGNEE_TYPE.ME
+);
 const activeStatus = ref(wootConstants.STATUS_TYPE.OPEN);
 const activeSortBy = ref(wootConstants.SORT_BY_TYPE.LAST_ACTIVITY_AT_DESC);
 const showAdvancedFilters = ref(false);
@@ -248,6 +257,13 @@ const conversationListPagination = computed(() => {
   return currentPage.value + 1;
 });
 
+// Caixas que espelham grupos de WhatsApp: ficam fora de todas as listas, menos do menu Grupos
+const groupInboxIds = computed(() =>
+  (store.getters['inboxes/getInboxes'] || [])
+    .filter(item => item.additional_attributes?.kind === 'whatsapp_groups')
+    .map(item => item.id)
+);
+
 const conversationFilters = computed(() => {
   return {
     inboxId: props.conversationInbox ? props.conversationInbox : undefined,
@@ -258,6 +274,7 @@ const conversationFilters = computed(() => {
     labels: props.label ? [props.label] : undefined,
     teamId: props.teamId || undefined,
     conversationType: props.conversationType || undefined,
+    groupInboxIds: groupInboxIds.value,
   };
 });
 
@@ -291,6 +308,9 @@ const pageTitle = computed(() => {
   }
   if (props.conversationType === wootConstants.CONVERSATION_TYPE.UNATTENDED) {
     return t('CHAT_LIST.UNATTENDED_HEADING');
+  }
+  if (props.conversationType === wootConstants.CONVERSATION_TYPE.GROUPS) {
+    return inbox.value?.name || t('CHAT_LIST.GROUPS_HEADING');
   }
   if (hasActiveFolders.value) {
     return activeFolder.value.name;
@@ -703,6 +723,8 @@ function redirectToConversationList() {
     conversationType = wootConstants.CONVERSATION_TYPE.PARTICIPATING;
   } else if (isOnUnattendedView({ route: { name } })) {
     conversationType = wootConstants.CONVERSATION_TYPE.UNATTENDED;
+  } else if (isOnGroupsView({ route: { name } })) {
+    conversationType = wootConstants.CONVERSATION_TYPE.GROUPS;
   }
   router.push(
     conversationListPageURL({
@@ -910,7 +932,15 @@ watch(
 );
 watch(
   computed(() => props.conversationType),
-  () => resetAndFetchData()
+  (newType, oldType) => {
+    const groups = wootConstants.CONVERSATION_TYPE.GROUPS;
+    if (newType === groups) {
+      activeAssigneeTab.value = wootConstants.ASSIGNEE_TYPE.ALL;
+    } else if (oldType === groups) {
+      activeAssigneeTab.value = wootConstants.ASSIGNEE_TYPE.ME;
+    }
+    resetAndFetchData();
+  }
 );
 
 watch(activeFolder, (newVal, oldVal) => {
@@ -977,7 +1007,7 @@ watch(conversationFilters, (newVal, oldVal) => {
     />
 
     <ChatTypeTabs
-      v-if="!hasAppliedFiltersOrActiveFolders"
+      v-if="!hasAppliedFiltersOrActiveFolders && !isGroupsView"
       :items="assigneeTabItems"
       :active-tab="activeAssigneeTab"
       is-compact

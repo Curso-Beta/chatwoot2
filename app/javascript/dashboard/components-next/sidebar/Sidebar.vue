@@ -1,4 +1,5 @@
 <script setup>
+import { useAdmin } from 'dashboard/composables/useAdmin';
 import { h, ref, computed, onMounted, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -212,6 +213,7 @@ useEventListener(document, 'touchmove', onResizeMove, { passive: false });
 useEventListener(document, 'touchend', onResizeEnd);
 
 const inboxes = useMapGetter('inboxes/getInboxes');
+const { isAdmin } = useAdmin();
 const labels = useMapGetter('labels/getLabelsOnSidebar');
 const allUnreadCount = useMapGetter(
   'conversationUnreadCounts/getAllUnreadCount'
@@ -311,12 +313,30 @@ const sortedTeams = computed(() =>
   })
 );
 
+// Caixas que espelham grupos de WhatsApp (uma por campanha): saem de Canais e vão para o menu Grupos
+const isGroupInbox = inbox =>
+  inbox.additional_attributes?.kind === 'whatsapp_groups';
+const groupInboxes = computed(() =>
+  inboxes.value
+    .filter(isGroupInbox)
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+);
+const groupsUnreadCount = computed(() =>
+  groupInboxes.value.reduce(
+    (total, inbox) => total + (getInboxUnreadCount.value(inbox.id) || 0),
+    0
+  )
+);
+
 const sortedInboxes = computed(() =>
-  sortSidebarItems(inboxes.value, {
-    sortBy: getSortForSection(SIDEBAR_SORT_SECTIONS.CHANNELS),
-    labelKey: inbox => inbox.name,
-    unreadCountKey: inbox => getInboxUnreadCount.value(inbox.id),
-  })
+  sortSidebarItems(
+    inboxes.value.filter(inbox => !isGroupInbox(inbox)),
+    {
+      sortBy: getSortForSection(SIDEBAR_SORT_SECTIONS.CHANNELS),
+      labelKey: inbox => inbox.name,
+      unreadCountKey: inbox => getInboxUnreadCount.value(inbox.id),
+    }
+  )
 );
 
 const sortedLabels = computed(() =>
@@ -493,6 +513,36 @@ const menuItems = computed(() => {
         },
       ],
     },
+    // Grupos de WhatsApp do disparador: só administradores, só leitura (Breno, 11/12)
+    ...(isAdmin.value && groupInboxes.value.length
+      ? [
+          {
+            name: 'Groups',
+            label: t('SIDEBAR.GROUPS'),
+            icon: 'i-lucide-users-round',
+            children: [
+              {
+                name: 'AllGroups',
+                label: t('SIDEBAR.ALL_GROUPS'),
+                icon: 'i-lucide-messages-square',
+                badgeCount: groupsUnreadCount.value,
+                activeOn: ['conversation_through_groups'],
+                to: accountScopedRoute('groups_dashboard'),
+              },
+              ...groupInboxes.value.map(inbox => ({
+                name: `Group-${inbox.id}`,
+                label: inbox.name.replace(/^Grupos\s*·\s*/i, ''),
+                icon: 'i-lucide-megaphone',
+                badgeCount: getInboxUnreadCount.value(inbox.id),
+                activeOn: ['conversation_through_groups_campaign'],
+                to: accountScopedRoute('groups_campaign', {
+                  inbox_id: inbox.id,
+                }),
+              })),
+            ],
+          },
+        ]
+      : []),
     {
       name: 'Captain',
       icon: 'i-woot-captain',
