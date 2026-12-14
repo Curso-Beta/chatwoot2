@@ -31,7 +31,11 @@ class Webhooks::AgentBotInternalController < ActionController::API
 
     if params[:message_type] == 'incoming'
       if conversation_routed?(conversation)
-        forward_to_ia(conversation) if assigned_to_ia?(conversation)
+        if assigned_to_ia?(conversation)
+          forward_to_ia(conversation)
+        elsif conversation.pending?
+          return_to_owner_or_ia(conversation)
+        end
       else
         send_routing_question_unless_asked(conversation)
       end
@@ -133,6 +137,28 @@ class Webhooks::AgentBotInternalController < ActionController::API
 
   def assigned_to_ia?(conversation)
     IA_AGENTS.include?(conversation.assignee_id)
+  end
+
+  # Atendente resolveu e a pessoa voltou a escrever: o Chatwoot reabre como
+  # "pendente" (modo bot), mas a conversa continua atribuída à atendente. Nesse
+  # estado ninguém respondia — a recepção só repassa para a IA e a conversa
+  # pendente não aparece na lista da atendente (Márcia, 84676, 14/12/2026).
+  # Atendente online: volta para "aberta" com ela, que já conhece o caso.
+  # Offline (ou fora do time): volta para a IA do time, que responde na hora.
+  def return_to_owner_or_ia(conversation)
+    owner = conversation.assignee
+    if owner.present? && owner.availability_status == 'online'
+      conversation.update!(status: :open)
+      Rails.logger.info("[AgentBotInternal] Conversation #{conversation.display_id}: voltou a escrever, reaberta com #{owner.name}")
+      return
+    end
+
+    agent_id = ia_agent_for_team(conversation.team_id)
+    return unless agent_id
+
+    conversation.update!(assignee_id: agent_id)
+    Rails.logger.info("[AgentBotInternal] Conversation #{conversation.display_id}: voltou a escrever, atendente offline, volta para a IA")
+    forward_to_ia(conversation)
   end
 
   def handoff_requested?(conversation)
