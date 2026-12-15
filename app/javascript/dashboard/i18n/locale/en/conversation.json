@@ -1,6 +1,5 @@
 {
   "CONVERSATION": {
-    "GROUP_READ_ONLY": "WhatsApp group in read-only mode. Messages arrive here in real time; replying from Chatwoot comes in the next stage.",
     "REFERRAL": {
       "AD_LABEL": "Ad",
       "POST_LABEL": "Post",

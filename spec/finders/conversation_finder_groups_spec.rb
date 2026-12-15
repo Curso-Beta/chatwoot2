@@ -44,4 +44,30 @@ describe ConversationFinder do
     expect(dispatcher.send(:whatsapp_group_event?, { conversation: group })).to be(true)
     expect(dispatcher.send(:whatsapp_group_event?, { conversation: normal })).to be(false)
   end
+
+  describe 'resposta escrita pelo time na conversa do grupo' do
+    let(:dispatcher) { Rails.configuration.dispatcher.async_dispatcher }
+    let(:url) { 'https://plataforma.teste/api/chatwoot/grupos?t=segredo' }
+
+    before { group_inbox.channel.update!(webhook_url: url) }
+
+    def reply(attrs = {})
+      create(:message, { account: account, inbox: group_inbox, conversation: group, message_type: :outgoing, sender: admin }.merge(attrs))
+    end
+
+    it 'avisa o webhook da caixa' do
+      message = reply
+      expect { dispatcher.send(:deliver_group_reply, message) }
+        .to have_enqueued_job(WebhookJob).with(url, hash_including(event: 'message_created', id: message.id), :api_inbox_webhook,
+                                               secret: group_inbox.channel.secret, delivery_id: kind_of(String))
+    end
+
+    it 'não avisa cópia do WhatsApp, nota privada, mensagem recebida nem caixa sem webhook' do
+      [reply(source_id: 'wa:ABC'), reply(private: true), reply(message_type: :incoming, sender: group.contact)].each do |message|
+        expect { dispatcher.send(:deliver_group_reply, message) }.not_to have_enqueued_job(WebhookJob)
+      end
+      group_inbox.channel.update!(webhook_url: nil)
+      expect { dispatcher.send(:deliver_group_reply, reply.reload) }.not_to have_enqueued_job(WebhookJob)
+    end
+  end
 end
