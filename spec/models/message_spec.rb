@@ -44,6 +44,18 @@ RSpec.describe Message do
           expect(conv_new_message.errors[:base]).to eq(['Too many messages'])
         end
       end
+
+      it 'does not limit messages of mirrored whatsapp groups' do
+        with_modified_env 'CONVERSATION_MESSAGE_PER_MINUTE_LIMIT': '2' do
+          channel = create(:channel_api, account: message.account, additional_attributes: { kind: 'whatsapp_groups' })
+          inbox = create(:inbox, account: message.account, channel: channel)
+          conversation = create(:conversation, account: message.account, inbox: inbox)
+          Rails.cache.delete('inboxes/whatsapp_group_ids')
+          create_list(:message, 3, conversation: conversation, account: message.account, inbox: inbox)
+
+          expect(build(:message, conversation: conversation, account: message.account, inbox: inbox)).to be_valid
+        end
+      end
     end
 
     context 'when it validates source_id length' do

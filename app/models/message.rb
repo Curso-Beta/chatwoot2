@@ -290,6 +290,9 @@ class Message < ApplicationRecord
     # Added this to cover the validation specs in messages
     # We can revisit and see if we can remove this later
     return if conversation.blank?
+    # Grupos de WhatsApp espelhados sao copia fiel: um grupo aberto passa do limite no pico
+    # e nenhuma mensagem pode ficar de fora (Breno, 14/12).
+    return if Inbox.whatsapp_group_ids.include?(inbox_id)
 
     # there are cases where automations can result in message loops, we need to prevent such cases.
     if conversation.messages.where('created_at >= ?', 1.minute.ago).count >= Limits.conversation_message_per_minute_limit
