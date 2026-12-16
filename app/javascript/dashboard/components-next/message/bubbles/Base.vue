@@ -24,6 +24,8 @@ const {
   id,
   sender,
   senderType,
+  whatsappLook,
+  groupAuthor,
 } = useMessageContext();
 const { t } = useI18n();
 
@@ -74,8 +76,22 @@ const flexOrientationClass = computed(() => {
   return map[orientation.value];
 });
 
+// Visual de WhatsApp: verde para o que saiu, branco para o que chegou. Nota privada e erro não mudam.
+const whatsappVariantMap = {
+  [MESSAGE_VARIANTS.AGENT]:
+    'bg-[#d9fdd3] dark:bg-[#005c4b] text-n-slate-12 shadow-sm',
+  [MESSAGE_VARIANTS.BOT]:
+    'bg-[#d9fdd3] dark:bg-[#005c4b] text-n-slate-12 shadow-sm',
+  [MESSAGE_VARIANTS.TEMPLATE]:
+    'bg-[#d9fdd3] dark:bg-[#005c4b] text-n-slate-12 shadow-sm',
+  [MESSAGE_VARIANTS.USER]:
+    'bg-white dark:bg-[#202c33] text-n-slate-12 shadow-sm',
+};
+
 const messageClass = computed(() => {
-  const classToApply = [varaintBaseMap[variant.value]];
+  const whatsappClass =
+    whatsappLook?.value && whatsappVariantMap[variant.value];
+  const classToApply = [whatsappClass || varaintBaseMap[variant.value]];
 
   if (variant.value !== MESSAGE_VARIANTS.ACTIVITY) {
     classToApply.push(orientationMap[orientation.value]);
@@ -135,6 +151,18 @@ const replyToPreview = computed(() => {
         v-dompurify-html="replyToPreview"
         class="prose prose-bubble line-clamp-2"
       />
+    </div>
+    <div
+      v-if="groupAuthor"
+      class="flex items-baseline gap-2 mb-1 text-xs"
+      data-test-id="group-author"
+    >
+      <span class="font-semibold truncate" :class="groupAuthor.colorClass">
+        {{ groupAuthor.name }}
+      </span>
+      <span v-if="groupAuthor.phone" class="text-n-slate-10 tabular-nums">
+        {{ groupAuthor.phone }}
+      </span>
     </div>
     <slot />
     <template v-if="shouldShowMeta">

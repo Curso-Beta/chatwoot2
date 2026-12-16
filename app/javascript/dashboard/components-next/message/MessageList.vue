@@ -5,6 +5,11 @@ import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
+import {
+  hasWhatsappLook,
+  WHATSAPP_BACKGROUND,
+  WHATSAPP_WALLPAPER,
+} from './helpers/whatsappLook';
 
 /**
  * Props definition for the component
@@ -52,6 +57,18 @@ const allMessages = computed(() => {
 });
 
 const currentChat = useMapGetter('getSelectedChat');
+
+// Conversa vinda do WhatsApp ganha o fundo do WhatsApp
+const inboxGetter = useMapGetter('inboxes/getInbox');
+const isWhatsappConversation = computed(() =>
+  hasWhatsappLook(inboxGetter.value(currentChat.value?.inbox_id))
+);
+const backgroundClass = computed(() =>
+  isWhatsappConversation.value ? WHATSAPP_BACKGROUND : 'bg-n-surface-1'
+);
+const backgroundStyle = computed(() =>
+  isWhatsappConversation.value ? WHATSAPP_WALLPAPER : null
+);
 
 // Cache for fetched reply messages to avoid duplicate API calls
 const fetchedReplyMessages = reactive(new Map());
@@ -166,7 +183,7 @@ const getInReplyToMessage = parentMessage => {
 </script>
 
 <template>
-  <ul class="px-4 bg-n-surface-1">
+  <ul class="px-4" :class="backgroundClass" :style="backgroundStyle">
     <slot name="beforeAll" />
     <template v-for="(message, index) in allMessages" :key="message.id">
       <slot

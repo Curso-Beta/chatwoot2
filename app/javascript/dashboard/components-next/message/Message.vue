@@ -26,6 +26,12 @@ import Avatar from 'next/avatar/Avatar.vue';
 
 import TextBubble from './bubbles/Text/Index.vue';
 import ActivityBubble from './bubbles/Activity.vue';
+import { parseGroupParticipation } from './helpers/groupParticipation';
+import {
+  hasWhatsappLook,
+  isWhatsappGroupInbox,
+  parseGroupAuthor,
+} from './helpers/whatsappLook';
 import ImageBubble from './bubbles/Image.vue';
 import FileBubble from './bubbles/File.vue';
 import AudioBubble from './bubbles/Audio.vue';
@@ -471,7 +477,18 @@ function handleReplyTo() {
   emitter.emit(BUS_EVENTS.TOGGLE_REPLY_TO_MESSAGE, props);
 }
 
+// Conversa vinda do WhatsApp: visual de WhatsApp. No grupo, quem falou vai no topo do balão.
+const whatsappLook = computed(() => hasWhatsappLook(inbox.value));
+const groupAuthor = computed(() =>
+  isWhatsappGroupInbox(inbox.value) &&
+  props.messageType === MESSAGE_TYPES.INCOMING
+    ? parseGroupAuthor(props.content)
+    : null
+);
+
 const avatarInfo = computed(() => {
+  if (groupAuthor.value) return { name: groupAuthor.value.name, src: '' };
+
   if (props.contentAttributes?.externalEcho) {
     const { name, avatar_url, channel_type, medium, voice_enabled } =
       inbox.value;
@@ -534,8 +551,21 @@ const setupHighlightTimer = () => {
 
 onMounted(setupHighlightTimer);
 
+// Entrou/saiu de grupo de WhatsApp: linhas coladas umas nas outras, para não poluir a conversa
+const isGroupParticipation = computed(
+  () =>
+    props.messageType === MESSAGE_TYPES.ACTIVITY &&
+    Boolean(parseGroupParticipation(props.content))
+);
+
 provideMessageContext({
   ...toRefs(props),
+  // no grupo, o nome de quem falou sai do texto e vai para o topo do balão
+  content: computed(() =>
+    groupAuthor.value ? groupAuthor.value.text : props.content
+  ),
+  whatsappLook,
+  groupAuthor,
   isPrivate: computed(() => props.private),
   variant,
   orientation,
@@ -549,10 +579,11 @@ provideMessageContext({
   <div
     v-if="shouldRenderMessage"
     :id="`message${props.id}`"
-    class="flex w-full mb-2 message-bubble-container"
+    class="flex w-full message-bubble-container"
     :data-message-id="props.id"
     :class="[
       flexOrientationClass,
+      isGroupParticipation ? 'mb-px' : 'mb-2',
       {
         'group-with-next': shouldGroupWithNext,
         'bg-n-alpha-1': showBackgroundHighlight,
